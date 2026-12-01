@@ -1,0 +1,1 @@
+{"name":"geoamagai-publico","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --test test-build-package.mjs test-packed-snapshot.mjs test-packed-api.mjs"}}

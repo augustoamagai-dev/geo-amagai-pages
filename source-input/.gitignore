@@ -1,0 +1,6 @@
+dist/
+.build-runtime/
+packed-validation.json
+node_modules/
+.env*
+*.log

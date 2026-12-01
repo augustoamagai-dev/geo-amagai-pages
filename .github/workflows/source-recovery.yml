@@ -1,0 +1,33 @@
+name: Preservar a fonte pública do GEOAMAGAI
+
+on:
+  push:
+    branches: [cloud-source]
+  workflow_dispatch:
+
+concurrency:
+  group: geo-amagai-public-source-release
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node mirror-public-packs.mjs
+      - run: node restore-public-source.mjs
+      - name: Testar a fonte recuperada
+        working-directory: source-input
+        run: |
+          npm run build
+          npm test
+      - name: Publicar o backup da fonte pública
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create pages-source-2026-12-01 geo-amagai-pages-source.bundle SHA256SUMS.txt --repo augustoamagai-dev/geo-amagai-pages --target cloud-source --title "Fonte pública recuperável · 01/12/2026" --notes-file PUBLIC-SOURCE-RECOVERY.md
