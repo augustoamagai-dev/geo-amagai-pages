@@ -1,0 +1,33 @@
+name: Disponibilizar o snapshot publicado no GitHub
+
+on:
+  push:
+    branches: [cloud-runtime]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Restaurar e verificar a edição pública
+        run: |
+          gh release download pages-source-2026-12-01 --repo augustoamagai-dev/geo-amagai-pages --pattern geo-amagai-pages-source.bundle --pattern SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          git clone -b main geo-amagai-pages-source.bundle restored
+          cd restored
+          npm run build
+      - name: Enviar o artefato de execução versionado ao GitHub
+        working-directory: restored/dist
+        run: |
+          gh auth setup-git --hostname github.com
+          git init -b published-runtime
+          git add --all
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --quiet -m 'Public Geo Amagai runtime, cadastre 2026-10-09'
+          git push https://github.com/augustoamagai-dev/geo-amagai-pages.git HEAD:refs/heads/published-runtime
