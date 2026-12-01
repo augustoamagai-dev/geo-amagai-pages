@@ -1,0 +1,30 @@
+name: Restaurar o repositório público a partir do backup GitHub
+
+on:
+  push:
+    branches: [cloud-promote]
+  workflow_dispatch:
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Baixar e conferir o bundle público
+        run: |
+          gh release download pages-source-2026-12-01 --repo augustoamagai-dev/geo-amagai-pages --pattern geo-amagai-pages-source.bundle --pattern SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          git clone -b main geo-amagai-pages-source.bundle restored
+          test "$(git -C restored rev-parse HEAD)" = "4736fda5d8adafcb9badc3802cdbde83f433bd5d"
+      - name: Publicar a árvore restaurada no repositório
+        run: |
+          gh auth setup-git --hostname github.com
+          repo=https://github.com/augustoamagai-dev/geo-amagai-pages.git
+          if git -C restored push "$repo" HEAD:refs/heads/main; then exit 0; fi
+          git -C restored rm --cached .github/workflows/pages.yml
+          tree=$(git -C restored write-tree)
+          seed=$(git -C restored -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m 'Seed the verified source objects from the GitHub release')
+          git -C restored push "$repo" "$seed:refs/heads/transfer-public-20261201"
